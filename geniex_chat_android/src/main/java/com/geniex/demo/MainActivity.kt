@@ -116,6 +116,7 @@ class MainActivity : FragmentActivity() {
 
     private var isLoadLlmModel = false
     private var isLoadVlmModel = false
+    private var currentComputeUnit: String? = null
 
     private var enableThinking = false
     private var isGenerating = false
@@ -341,6 +342,7 @@ class MainActivity : FragmentActivity() {
                     ).build().onSuccess { wrapper ->
                         isLoadLlmModel = true
                         llmWrapper = wrapper
+                        currentComputeUnit = resolvedDeviceId ?: ComputeUnitValue.NPU.value
                         onLoadModelSuccess("llm model loaded")
                     }.onFailure { error ->
                         onLoadModelFailed(error.message.toString())
@@ -376,6 +378,7 @@ class MainActivity : FragmentActivity() {
                         .build().onSuccess {
                             isLoadVlmModel = true
                             vlmWrapper = it
+                            currentComputeUnit = resolvedDeviceId ?: "HTP0"
                             onLoadModelSuccess("vlm model loaded")
                         }.onFailure { error ->
                             onLoadModelFailed(error.message.toString())
@@ -863,8 +866,17 @@ class MainActivity : FragmentActivity() {
                     val decodingSpeed =
                         String.format(Locale.US, "%.2f", streamResult.profile.decodingSpeed)
 
+                    val peakMemoryMb = String.format(
+                        Locale.US, "%.1f",
+                        android.os.Debug.getNativeHeapAllocatedSize() / (1024.0 * 1024.0)
+                    )
+                    val computeUnit = currentComputeUnit ?: "unknown"
+
                     val profileData =
-                        "TTFT: $ttft ms; Prompt Tokens: $promptTokens; \nPrefilling Speed: $prefillSpeed tok/s\nGenerated Tokens: $generatedTokens; Decoding Speed: $decodingSpeed tok/s"
+                        "TTFT: $ttft ms; Prompt Tokens: $promptTokens;\n" +
+                        "Prefilling Speed: $prefillSpeed tok/s\n" +
+                        "Generated Tokens: $generatedTokens; Decoding Speed: $decodingSpeed tok/s\n" +
+                        "Peak Memory: $peakMemoryMb MB; Compute: $computeUnit"
                     messages.add(
                         Message(
                             profileData,
